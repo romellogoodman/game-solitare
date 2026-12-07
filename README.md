@@ -1,179 +1,129 @@
-# Solitaire Game
+# Solitaire
 
-A classic Klondike Solitaire game built with React and styled with SCSS using BEM conventions.
+Klondike Solitaire built with React and SCSS (BEM). The rules live in a headless, deterministic engine, so the same game can be played in the browser, from the terminal, or by an agent.
 
 ## Features
 
-- **Classic Klondike Solitaire gameplay** with standard 52-card deck
-- **Drag and drop functionality** for intuitive card movement
-- **Double-click to auto-move** cards to foundation piles when valid
-- **Smart stock pile** - draws up to 3 cards at a time, cycles when empty
-- **Win detection** with congratulations modal and celebration
-- **New Game** button for instant restart
-- **Responsive design** with smooth card animations and hover effects
-- **Visual feedback** for valid drop zones and card interactions
+- Klondike with draw 1 or draw 3, seeded deals (the same seed is always the same deal)
+- Click or tap a card to send it to its best legal spot; drag and drop on desktop, with legal drop targets highlighted
+- Undo, Restart (same deal), Hint, and Auto-finish once every card is face up
+- Move counter, timer, and a seed you can click to type in a specific deal
+- Autosave to `localStorage`; `?seed=1234&draw=3` in the URL starts that exact deal
+- Keyboard: `D` or `Space` draw, `U` or `Ctrl/Cmd+Z` undo, `N` new game, `H` hint; cards and the stock are focusable buttons
+- Fluid layout from 320px wide up, labelled cards and piles, a live region for moves, reduced-motion support
 
-## How to Play
+## How to play
 
-### Objective
-Move all 52 cards to the four foundation piles, building each suit from Ace to King.
+Move all 52 cards to the four foundations, building each suit from Ace to King.
 
-### Game Areas
-- **Tableau**: 7 columns where main gameplay occurs
-- **Foundation**: 4 piles (one per suit) for final card placement
-- **Stock**: Draw pile for additional cards
-- **Waste**: Shows up to 3 drawn cards from stock
-
-### Rules
-1. **Tableau building**: Place cards in descending order with alternating colors
-   - Red cards go on black cards, black cards go on red cards
-   - Only Kings can be placed on empty tableau columns
-   - Multiple properly sequenced cards can be moved together
-
-2. **Foundation building**: Build up by suit starting with Aces
-   - Hearts: A → 2 → 3 → ... → K
-   - Diamonds: A → 2 → 3 → ... → K  
-   - Clubs: A → 2 → 3 → ... → K
-   - Spades: A → 2 → 3 → ... → K
-
-3. **Stock pile**: Click to draw cards (shows last 3 drawn)
-   - When stock is empty, click to recycle waste pile back to stock
-
-### Controls
-- **Drag & Drop**: Move cards between valid locations
-- **Double-click**: Auto-move face-up cards to foundation if possible
-- **Click stock**: Draw new cards from deck
-- **New Game**: Start fresh game with shuffled deck
+- **Tableau**: build down in alternating colours. Only a King (or a run starting with one) may go on an empty column. Runs of face-up cards move together.
+- **Foundations**: one per suit (♠ ♥ ♦ ♣), built up from the Ace. A foundation's top card can be dragged back to the tableau.
+- **Stock and waste**: click the stock to draw 1 or 3 cards. Only the top waste card is playable. When the stock is empty, clicking it turns the waste back over.
 
 ## Development
 
-### Getting Started
-
 ```bash
-# Install dependencies
 npm install
-
-# Start development server (port 8080)
-npm run dev
-
-# Build for production
-npm run build
-
-# Lint code
+npm run dev      # dev server on http://localhost:8080
+npm run check    # lint + tests + production build
+npm test         # node --test (engine and tooling tests)
 npm run lint
-
-# Preview production build
+npm run build
 npm run preview
 ```
 
-### Project Structure
+Requires Node 20 or newer. There are no test dependencies; tests use `node:test`.
+
+## The game is a harness
+
+The project follows the ideas in Kyle Kukshtel's ["Your Game Is A Harness"](https://kylekukshtel.com/ai-harness-engineering-game-development-claude-code): make the game addressable so an agent can drive and verify it without looking at pixels.
+
+| Idea | Here |
+|---|---|
+| Seeded determinism | `createRng(seed)` is the only randomness in a deal; `randomSeed()` is the only non-deterministic call |
+| Commands | Every state change is a serializable command: `draw`, `auto`, `move <from> <to> [count]` |
+| Save / load / replay | A session is a base state plus a command log; `serializeSession` / `deserializeSession` round-trip it, undo replays the log minus one |
+| Standalone simulation | `src/engine/` has no React or DOM imports and runs unchanged in Node |
+| Text-legible state | `renderText(state)` prints the board; `legalMoves(state)` lists every legal command |
+| Impact check | `npm run bot` plays a fixed range of seeds and reports the win rate |
+
+Pile names: `w` (waste), `t1`–`t7` (tableau), `fS` `fH` `fD` `fC` (foundations), and `f` for "the matching foundation". Card ids are rank + suit, e.g. `AS`, `TH`, `KD`; `##` is a face-down card.
+
+### Play from the terminal
+
+```bash
+npm run play -- --seed 42                       # show a deal, its legal moves and a hint
+npm run play -- --continue --seed 42 draw "t3 t5 2" "w f"   # apply moves, keep the game in .solitaire/session.json
+npm run play -- --continue hint hint            # carry on later; `hint` plays the suggested move
+npm run play -- --seed 42 --json draw           # one JSON object: state, legalMoves, hint, log, invariants
+npm run play -- --replay .solitaire/session.json  # step through a saved game
+npm run play -- --repl                          # interactive
+```
+
+An illegal move prints the reason and exits with code 1; progress up to that point is still saved. Run `node scripts/play.js --help` for everything.
+
+### Autoplay bot
+
+```bash
+npm run bot -- --seeds 1-200            # summary: wins, win rate, average steps, stalemates
+npm run bot -- --seeds 1-200 --draw 3
+npm run bot -- --seed 1 --log           # that game's moves, one per line, replayable with play.js
+```
+
+The greedy bot wins 44% of seeds 1–200 at draw 1 and 9% at draw 3. Those numbers should only move if the rules or the bot change. It exits non-zero if the engine's invariants ever fail, and prints the seed and log that reproduce it.
+
+### Drive the running browser game
+
+`window.solitaire` is installed on the page (dev and production) and drives the same session the UI renders:
+
+```js
+solitaire.text()                      // the board as text
+solitaire.legalMoves()                // ['draw', 'move t2 t1', ...]
+solitaire.dispatch('move t6 f')       // { ok, command, text } or { ok: false, error }
+solitaire.run('draw; draw; move w t3')
+solitaire.newGame({ seed: 42, drawCount: 3 })
+solitaire.undo(); solitaire.restart(); solitaire.auto(); solitaire.hint()
+solitaire.save(); solitaire.load(json); solitaire.loadState(state)
+solitaire.log(); solitaire.invariants(); solitaire.help()
+```
+
+Every pile element has `data-pile="t3"` and every face-up card `data-card="KS"` for DOM-level automation.
+
+## Project structure
 
 ```
 src/
-├── components/
-│   ├── Card.jsx          # Card component with drag/drop and visual states
-│   ├── Card.scss         # Card styling (suits, colors, animations)
-│   ├── GameBoard.jsx     # Main game layout and interaction logic
-│   └── GameBoard.scss    # Game board layout and responsive design
-├── hooks/
-│   └── useGameState.js   # Game state management and move validation
-├── utils/
-│   └── cards.js          # Deck creation, shuffling, and move logic
-├── App.jsx               # Root application component
-├── App.css              # Global app styles
-├── main.jsx              # React application entry point
-└── index.css            # Base CSS reset and global styles
+├── engine/               # headless rules engine (no React, no DOM)
+│   ├── index.js          # public API
+│   ├── cards.js          # suits, ranks, labels, deck
+│   ├── rng.js            # seeded RNG, randomSeed
+│   ├── state.js          # newGame, checkInvariants
+│   ├── commands.js       # applyCommand, legalMoves, bestMoveFrom, hint
+│   ├── session.js        # dispatch, undo, restart, serialize / deserialize
+│   └── text.js           # renderText, parseCommand, formatCommand
+├── store.js              # the one session, as an external store
+├── harness.js            # window.solitaire
+├── piles.js              # read-only pile helpers for the view
+├── formatTime.js
+├── hooks/                # useGame, useElapsed, useShortcuts
+├── components/           # GameBoard, Pile, Stock, Card, Toolbar, WinDialog (+ .scss each)
+├── styles/_tokens.scss   # colours and shared mixins
+├── App.jsx, App.scss, index.scss, main.jsx
+scripts/
+├── play.js               # terminal CLI
+├── bot.js                # autoplay CLI
+└── lib/                  # bot strategy, shared runner
+tests/
+├── engine/               # rules, sessions, text, 200-seed fuzz
+└── tooling/              # bot and CLI
 ```
 
-### Key Components
+The React layer is a view: it reads the session from `src/store.js` with `useSyncExternalStore` and sends commands to the engine. It never changes state or decides legality itself.
 
-#### Card (`src/components/Card.jsx`)
-- Renders individual playing cards with rank and suit
-- Handles drag events for card movement
-- Supports face-up/face-down states
-- Shows suit symbols (♠ ♥ ♦ ♣) with proper colors
+## CSS
 
-#### GameBoard (`src/components/GameBoard.jsx`)
-- Main game interface with tableau, foundation, and stock areas
-- Manages drag and drop interactions between game areas
-- Handles double-click auto-move to foundations
-- Shows win state with celebration modal
-- Implements game controls (new game, stock drawing)
+SCSS with BEM naming (`block__element--modifier`); see `CLAUDE.md`. Card size and stacking offsets are custom properties on the board, sized fluidly so seven columns fit any width.
 
-#### useGameState Hook (`src/hooks/useGameState.js`)
-- Manages complete game state (tableau, foundation, stock, waste)
-- Handles card movement validation and execution
-- Tracks drawn cards and cycling behavior
-- Detects win conditions (all cards in foundation)
-- Provides game reset functionality
+## Tech
 
-#### Card Utilities (`src/utils/cards.js`)
-- Creates standard 52-card deck with proper values and colors
-- Implements Fisher-Yates shuffle algorithm
-- Validates moves for tableau (alternating colors, descending)
-- Validates moves for foundation (same suit, ascending)
-
-### Technologies Used
-
-- **React 19** - Latest React with improved performance
-- **Vite 6** - Fast build tool and development server  
-- **SCSS/Sass** - CSS preprocessor for advanced styling
-- **ESLint** - Code linting with React-specific rules
-
-### CSS Architecture
-
-This project strictly follows **BEM (Block Element Modifier)** methodology:
-
-#### Naming Convention
-```scss
-.block-name__element-name--modifier-name
-```
-
-#### Examples from Codebase
-```scss
-// Card component
-.card                    // Block
-.card__rank             // Element  
-.card__suit             // Element
-.card--red              // Modifier
-.card--dragging         // Modifier
-
-// Game board
-.game-board             // Block
-.game-board__header     // Element
-.game-board__tableau    // Element
-.foundation__pile       // Element
-.tableau__column        // Element
-```
-
-See `CLAUDE.md` for complete BEM guidelines and implementation details.
-
-### Game Logic Implementation
-
-#### Initialization
-- Creates shuffled 52-card deck using `createDeck()` and `shuffleDeck()`
-- Deals 28 cards to 7 tableau columns (1-7 cards each, top card face-up)
-- Remaining 24 cards form the stock pile (all face-down)
-- Foundation starts empty (4 piles for each suit)
-
-#### Move Validation
-- **Tableau**: `canPlaceOnTableau()` checks alternating colors and descending rank
-- **Foundation**: `canPlaceOnFoundation()` checks matching suit and ascending rank
-- **Kings only**: Empty tableau columns only accept Kings
-- **Aces only**: Empty foundation piles only accept Aces
-
-#### Stock Management
-- Tracks `drawnCount` to show last 3 drawn cards
-- When stock exhausted, clicking resets `drawnCount` to 0 (recycles waste)
-- Drawn cards become face-up and draggable from waste pile
-
-#### Win Condition
-- Automatically detects when all 4 foundation piles have 13 cards each
-- Shows modal with congratulations and new game option
-- Prevents further moves once game is won
-
-### Performance Features
-- Efficient state updates with proper React patterns
-- Optimized re-renders using `useCallback` hooks
-- Minimal DOM manipulation during card moves
-- Smooth CSS transitions for professional feel
+React 19, Vite 6, Sass, ESLint.

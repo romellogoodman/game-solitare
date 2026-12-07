@@ -1,0 +1,116 @@
+@use '../styles/tokens' as *;
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px clamp(6px, 2vw, 20px);
+  background: $panel;
+  color: $text-on-felt;
+
+  &__title {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  &__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    &--stats {
+      margin-left: auto;
+      gap: 6px 14px;
+    }
+  }
+
+  &__button {
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: $text-on-felt;
+    background: $felt-dark;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+
+    &:hover:not(:disabled) {
+      background: $felt-darker;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    &--primary {
+      background: $card-back-b;
+    }
+
+    &--accent {
+      background: $card-bg;
+      color: $felt-dark;
+      font-weight: bold;
+    }
+
+    &--active {
+      background: $card-bg;
+      color: $felt-dark;
+      font-weight: bold;
+    }
+
+    &--small {
+      padding: 4px 8px;
+    }
+  }
+
+  &__stat,
+  &__seed,
+  &__label {
+    font-size: 0.9rem;
+  }
+
+  &__value {
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__seed {
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 0.9rem;
+    color: inherit;
+    background: transparent;
+    border: 1px dashed rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    cursor: text;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__seed-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__input {
+    width: 11ch;
+    padding: 4px 6px;
+    font: inherit;
+    font-size: 0.9rem;
+
+    &[aria-invalid='true'] {
+      outline: 2px solid #ff8a80;
+    }
+  }
+}

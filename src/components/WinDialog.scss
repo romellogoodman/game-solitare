@@ -1,0 +1,44 @@
+@use '../styles/tokens' as *;
+
+.win-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.8);
+
+  &__panel {
+    background: $card-bg;
+    color: $ink-black;
+    padding: 28px 36px;
+    border-radius: 12px;
+    text-align: center;
+    max-width: calc(100vw - 32px);
+  }
+
+  &__title {
+    margin: 0 0 8px;
+    color: $felt-dark;
+  }
+
+  &__text {
+    margin: 0 0 20px;
+  }
+
+  &__button {
+    padding: 10px 24px;
+    font-size: 1rem;
+    color: $text-on-felt;
+    background: $felt-dark;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+      outline-color: $felt;
+    }
+  }
+}

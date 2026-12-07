@@ -1,60 +1,67 @@
+import { SUIT_SYMBOLS, cardColor, cardName, rankLabel } from '../engine/index.js';
 import './Card.scss';
 
-const Card = ({ card, isDragging, onDragStart, onDragEnd, onClick }) => {
-  const handleDragStart = (e) => {
-    if (onDragStart) {
-      onDragStart(e, card);
-    }
-  };
+const cx = (...names) => names.filter(Boolean).join(' ');
 
-  const handleDragEnd = (e) => {
-    if (onDragEnd) {
-      onDragEnd(e);
-    }
-  };
-
-  const handleClick = () => {
-    if (onClick) {
-      onClick(card);
-    }
-  };
-
+const Card = ({
+  card,
+  tabbable = false,
+  dragging = false,
+  hinted = false,
+  onActivate,
+  onDragStart,
+  onDragEnd,
+}) => {
   if (!card.faceUp) {
     return (
-      <div 
-        className="card card--face-down"
-        onClick={handleClick}
-      >
-        <div className="card__back"></div>
+      <div className="card card--face-down" role="img" aria-label="face-down card">
+        <div className="card__back" />
       </div>
     );
   }
 
+  const symbol = SUIT_SYMBOLS[card.suit];
+  const rank = rankLabel(card.rank);
+  const activatable = Boolean(onActivate);
+  const draggable = Boolean(onDragStart);
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onActivate();
+    }
+  };
+
   return (
     <div
-      className={`card card--${card.color} ${isDragging ? 'card--dragging' : ''}`}
-      draggable={card.faceUp}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-      onClick={handleClick}
+      className={cx(
+        'card',
+        `card--${cardColor(card)}`,
+        (activatable || draggable) && 'card--interactive',
+        dragging && 'card--dragging',
+        hinted && 'card--hint'
+      )}
+      data-card={card.id}
+      role={activatable ? 'button' : 'img'}
+      aria-label={cardName(card)}
+      tabIndex={activatable ? (tabbable ? 0 : -1) : undefined}
+      draggable={draggable}
+      onClick={activatable ? onActivate : undefined}
+      onKeyDown={activatable ? handleKeyDown : undefined}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
     >
-      <div className="card__rank card__rank--top-left">{card.rank}</div>
-      <div className="card__suit card__suit--top-left">{getSuitSymbol(card.suit)}</div>
-      <div className="card__suit card__suit--center">{getSuitSymbol(card.suit)}</div>
-      <div className="card__rank card__rank--bottom-right">{card.rank}</div>
-      <div className="card__suit card__suit--bottom-right">{getSuitSymbol(card.suit)}</div>
+      <span className="card__corner" aria-hidden="true">
+        <span className="card__rank">{rank}</span>
+        <span className="card__suit">{symbol}</span>
+      </span>
+      <span className="card__suit card__suit--center" aria-hidden="true">{symbol}</span>
+      <span className="card__corner card__corner--bottom" aria-hidden="true">
+        <span className="card__rank">{rank}</span>
+        <span className="card__suit">{symbol}</span>
+      </span>
     </div>
   );
-};
-
-const getSuitSymbol = (suit) => {
-  const symbols = {
-    hearts: '♥',
-    diamonds: '♦',
-    clubs: '♣',
-    spades: '♠'
-  };
-  return symbols[suit];
 };
 
 export default Card;

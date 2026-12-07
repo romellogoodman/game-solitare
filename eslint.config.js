@@ -3,12 +3,14 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
+const unusedVars = ['error', { varsIgnorePattern: '^[A-Z_]' }]
+
 export default [
-  { ignores: ['dist'] },
+  { ignores: ['dist', '.solitaire'] },
   {
     files: ['**/*.{js,jsx}'],
     languageOptions: {
-      ecmaVersion: 2020,
+      ecmaVersion: 'latest',
       globals: globals.browser,
       parserOptions: {
         ecmaVersion: 'latest',
@@ -23,11 +25,16 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': unusedVars,
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
       ],
     },
+  },
+  {
+    // Node-side code: CLI tooling, tests, and root config files.
+    files: ['scripts/**/*.js', 'tests/**/*.js', '*.config.js'],
+    languageOptions: { globals: globals.node },
   },
 ]

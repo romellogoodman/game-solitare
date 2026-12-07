@@ -1,183 +1,179 @@
-import { useState } from "react";
-import Card from "./Card";
-import { useGameState } from "../hooks/useGameState";
-import "./GameBoard.scss";
+import { useState } from 'react';
+import { SUITS, SUIT_SYMBOLS, bestMoveFrom, isLegal } from '../engine/index.js';
+import { FOUNDATION_REFS, TABLEAU_REFS, foundationRefFor, getPile } from '../piles.js';
+import Card from './Card';
+import Pile, { PileItem, PilePlaceholder } from './Pile';
+import Stock from './Stock';
+import './GameBoard.scss';
 
-const GameBoard = () => {
-  const {
-    gameState,
-    drawFromStock,
-    moveCard,
-    canMoveCard,
-    newGame,
-    getDisplayedCards,
-  } = useGameState();
-  const [draggedCard, setDraggedCard] = useState(null);
-  const [draggedFrom, setDraggedFrom] = useState(null);
+const DROP_TARGETS = [...TABLEAU_REFS, ...FOUNDATION_REFS];
+const SUIT_LABELS = ['Spades', 'Hearts', 'Diamonds', 'Clubs'];
 
-  const handleDragStart = (e, card) => {
-    setDraggedCard(card);
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-    for (let i = 0; i < gameState.tableau.length; i++) {
-      const cardIndex = gameState.tableau[i].findIndex((c) => c.id === card.id);
-      if (cardIndex !== -1) {
-        setDraggedFrom({ type: "tableau", index: i, cardIndex });
-        return;
-      }
-    }
+const GameBoard = ({ game }) => {
+  const { state, legal, hint } = game;
+  const [drag, setDrag] = useState(null); // { from, count, ids: Set, targets: Set }
 
-    const displayedCards = getDisplayedCards();
-    const displayIndex = displayedCards.findIndex((c) => c.id === card.id);
-    if (displayIndex !== -1) {
-      setDraggedFrom({
-        type: "stock",
-        index: gameState.stock.findIndex((c) => c.id === card.id),
-      });
-    }
+  // Piles/runs that have at least one legal move: only these are tab stops.
+  const movable = new Set(legal.filter((m) => m.type === 'move').map((m) => `${m.from}:${m.count}`));
+
+  // What the current hint highlights.
+  const hintIds = new Set();
+  let hintTarget = null;
+  let hintStock = false;
+  if (hint?.type === 'draw') {
+    hintStock = true;
+  } else if (hint?.type === 'move') {
+    const source = getPile(state, hint.from);
+    const run = source.slice(source.length - hint.count);
+    run.forEach((card) => hintIds.add(card.id));
+    hintTarget = hint.to === 'f' ? foundationRefFor(run[0]) : hint.to;
+  }
+
+  const activate = (from, count) => {
+    const command = bestMoveFrom(state, from, count);
+    if (command) game.play(command);
+    else game.announce('No move available for that card.');
   };
 
-  const handleDragEnd = () => {
-    setDraggedCard(null);
-    setDraggedFrom(null);
+  const startDrag = (event, from, count) => {
+    const pile = getPile(state, from);
+    const ids = new Set(pile.slice(pile.length - count).map((card) => card.id));
+    const targets = new Set(
+      DROP_TARGETS.filter((to) => to !== from && isLegal(state, { type: 'move', from, to, count }))
+    );
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', `${from} ${count}`);
+    setDrag({ from, count, ids, targets });
   };
 
-  const handleDrop = (e, dropLocation) => {
-    e.preventDefault();
-    if (draggedCard && draggedFrom && canMoveCard(draggedCard, dropLocation)) {
-      moveCard(draggedCard, draggedFrom, dropLocation);
-    }
-    handleDragEnd();
+  const endDrag = () => setDrag(null);
+
+  const dropOn = (to) => {
+    if (!drag) return;
+    const { from, count } = drag;
+    setDrag(null);
+    game.play({ type: 'move', from, to, count });
   };
 
-  const handleDragOver = (e) => {
-    e.preventDefault();
-  };
+  const droppable = (ref) => Boolean(drag?.targets.has(ref));
+  const isDragging = (card) => Boolean(drag?.ids.has(card.id));
 
-  const handleDoubleClick = (card) => {
-    for (let i = 0; i < 4; i++) {
-      if (canMoveCard(card, { type: "foundation", index: i })) {
-        const fromLocation = draggedFrom || findCardLocation(card);
-        if (fromLocation) {
-          moveCard(card, fromLocation, { type: "foundation", index: i });
-          break;
-        }
-      }
-    }
-  };
-
-  const findCardLocation = (card) => {
-    for (let i = 0; i < gameState.tableau.length; i++) {
-      const cardIndex = gameState.tableau[i].findIndex((c) => c.id === card.id);
-      if (cardIndex !== -1) {
-        return { type: "tableau", index: i, cardIndex };
-      }
-    }
-
-    const displayedCards = getDisplayedCards();
-    const displayIndex = displayedCards.findIndex((c) => c.id === card.id);
-    if (displayIndex !== -1) {
-      return {
-        type: "stock",
-        index: gameState.stock.findIndex((c) => c.id === card.id),
-      };
-    }
-
-    return null;
-  };
+  const fanSize = state.drawCount === 3 ? 3 : 1;
+  const wasteTop = state.waste.slice(-fanSize);
 
   return (
-    <div className="game-board">
-      <div className="game-board__header">
-        <div className="game-board__stock-area">
-          <div className="stock" onClick={drawFromStock}>
-            {gameState.stock.length > gameState.drawnCount ? (
-              <Card card={{ ...gameState.stock[0], faceUp: false }} />
-            ) : (
-              <div className="stock__empty">↻</div>
-            )}
-          </div>
+    <main className="game-board" aria-label="Solitaire board">
+      <div className="game-board__row">
+        <Pile pileRef="stock" kind="stock" label={`Stock, ${plural(state.stock.length, 'card')}`}>
+          <Stock
+            stockCount={state.stock.length}
+            wasteCount={state.waste.length}
+            hinted={hintStock}
+            onDraw={() => game.play({ type: 'draw' })}
+          />
+        </Pile>
 
-          <div className="waste">
-            {getDisplayedCards().map((card, index) => (
-              <div
-                key={card.id}
-                className={`waste__card waste__card--${index}`}
-              >
+        <Pile pileRef="w" kind="waste" label={`Waste, ${plural(state.waste.length, 'card')}`}>
+          <PilePlaceholder />
+          {wasteTop.map((card, index) => {
+            const isTop = index === wasteTop.length - 1;
+            return (
+              <PileItem key={card.id} style={{ '--i': index }}>
                 <Card
                   card={card}
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                  onClick={() => handleDoubleClick(card)}
+                  tabbable={isTop && movable.has('w:1')}
+                  hinted={hintIds.has(card.id)}
+                  dragging={isDragging(card)}
+                  onActivate={isTop ? () => activate('w', 1) : undefined}
+                  onDragStart={isTop ? (event) => startDrag(event, 'w', 1) : undefined}
+                  onDragEnd={isTop ? endDrag : undefined}
                 />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="game-board__foundation">
-          {gameState.foundation.map((pile, index) => {
-            const suitSymbols = ["♠", "♥", "♦", "♣"];
-            return (
-              <div
-                key={index}
-                className="foundation__pile"
-                onDrop={(e) => handleDrop(e, { type: "foundation", index })}
-                onDragOver={handleDragOver}
-              >
-                {pile.length > 0 ? (
-                  <Card card={pile[pile.length - 1]} />
-                ) : (
-                  <div className="foundation__empty"></div>
-                )}
-              </div>
+              </PileItem>
             );
           })}
-        </div>
+        </Pile>
+
+        <span className="game-board__spacer" aria-hidden="true" />
+
+        {FOUNDATION_REFS.map((ref, index) => {
+          const pile = state.foundations[index];
+          const top = pile[pile.length - 1];
+          return (
+            <Pile
+              key={ref}
+              pileRef={ref}
+              kind="foundation"
+              label={`${SUIT_LABELS[index]} foundation, ${plural(pile.length, 'card')}`}
+              droppable={droppable(ref)}
+              hintTarget={hintTarget === ref}
+              onDropHere={dropOn}
+            >
+              <PilePlaceholder>{SUIT_SYMBOLS[SUITS[index]]}</PilePlaceholder>
+              {top && (
+                <PileItem>
+                  <Card
+                    card={top}
+                    hinted={hintIds.has(top.id)}
+                    dragging={isDragging(top)}
+                    onDragStart={(event) => startDrag(event, ref, 1)}
+                    onDragEnd={endDrag}
+                  />
+                </PileItem>
+              )}
+            </Pile>
+          );
+        })}
       </div>
 
-      <div className="game-board__tableau">
-        {gameState.tableau.map((column, columnIndex) => (
-          <div
-            key={columnIndex}
-            className="tableau__column"
-            onDrop={(e) =>
-              handleDrop(e, { type: "tableau", index: columnIndex })
-            }
-            onDragOver={handleDragOver}
-          >
-            {column.length === 0 && <div className="tableau__empty-slot"></div>}
-            {column.map((card, cardIndex) => (
-              <Card
-                key={card.id}
-                card={card}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
-                onClick={() => card.faceUp && handleDoubleClick(card)}
-                isDragging={draggedCard?.id === card.id}
-              />
-            ))}
-          </div>
-        ))}
+      <div className="game-board__row game-board__row--tableau">
+        {TABLEAU_REFS.map((ref, columnIndex) => {
+          const column = state.tableau[columnIndex];
+          let down = 0;
+          let up = 0;
+          const items = column.map((card, index) => {
+            const style = { '--down': down, '--up': up };
+            if (card.faceUp) up += 1;
+            else down += 1;
+            const count = column.length - index;
+            const playable = card.faceUp;
+            return (
+              <PileItem key={card.id} style={style}>
+                <Card
+                  card={card}
+                  tabbable={movable.has(`${ref}:${count}`)}
+                  hinted={hintIds.has(card.id)}
+                  dragging={isDragging(card)}
+                  onActivate={playable ? () => activate(ref, count) : undefined}
+                  onDragStart={playable ? (event) => startDrag(event, ref, count) : undefined}
+                  onDragEnd={playable ? endDrag : undefined}
+                />
+              </PileItem>
+            );
+          });
+          // Last card's preceding counts size the column.
+          const lastOffsets = column.length
+            ? { '--down': column[column.length - 1].faceUp ? down : down - 1, '--up': column[column.length - 1].faceUp ? up - 1 : up }
+            : {};
+          return (
+            <Pile
+              key={ref}
+              pileRef={ref}
+              kind="tableau"
+              label={`Column ${columnIndex + 1}, ${plural(column.length, 'card')}`}
+              droppable={droppable(ref)}
+              hintTarget={hintTarget === ref}
+              style={lastOffsets}
+              onDropHere={dropOn}
+            >
+              <PilePlaceholder />
+              {items}
+            </Pile>
+          );
+        })}
       </div>
-
-      {gameState.isWon && (
-        <div className="game-board__win-message">
-          <div className="win-message">
-            <h2 className="win-message__title">Congratulations!</h2>
-            <p className="win-message__text">You won!</p>
-            <button className="win-message__button" onClick={newGame}>
-              New Game
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="game-board__controls">
-        <button className="controls__button" onClick={newGame}>
-          New Game
-        </button>
-      </div>
-    </div>
+    </main>
   );
 };
 
