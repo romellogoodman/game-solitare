@@ -1,0 +1,134 @@
+@use '../styles/tokens' as *;
+
+// Each deck is a frame colour (the block) and a pattern (the element).
+// Deck colours are fixed: a deck looks the same on every theme, except the
+// seed deck, which takes the theme's ink.
+$cream: #f6efdc;
+$gold: #d9b668;
+
+@mixin lattice($line, $gap) {
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 $gap, $line $gap ($gap + 1px)),
+    repeating-linear-gradient(-45deg, transparent 0 $gap, $line $gap ($gap + 1px));
+}
+
+.card-back {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  border-radius: calc(#{card-radius()} - var(--card-border-w));
+  background: $cream;
+
+  &__pattern {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: calc(#{card-radius()} * 0.6);
+  }
+
+  &--stripe {
+    padding: 2px;
+    background: #1976d2;
+
+    .card-back__pattern {
+      background: linear-gradient(
+        45deg,
+        #1976d2 25%,
+        #1565c0 25%,
+        #1565c0 50%,
+        #1976d2 50%,
+        #1976d2 75%,
+        #1565c0 75%
+      );
+      background-size: 8px 8px;
+    }
+  }
+
+  &--oxblood .card-back__pattern {
+    background-color: #8a1f1f;
+    @include lattice(rgba($cream, 0.5), 5px);
+  }
+
+  &--ink {
+    padding: 5px;
+    background: #121212;
+
+    .card-back__pattern {
+      background: #181818;
+      box-shadow: inset 0 0 0 1px $gold;
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 28%;
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%) rotate(45deg);
+        box-shadow: inset 0 0 0 1.5px $gold;
+      }
+    }
+  }
+
+  &--tonal {
+    padding: 2px;
+    background: #14461a;
+    // A pale edge keeps green-on-green cards apart in a stack.
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+
+    .card-back__pattern {
+      background-color: #1b5e20;
+      @include lattice(rgba(120, 190, 125, 0.35), 4px);
+    }
+  }
+
+  &--seed {
+    background: var(--seed-paper);
+
+    .card-back__pattern {
+      background: var(--seed-paper);
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--seed-ink);
+        -webkit-mask: var(--seed-mask) center / 100% 100% no-repeat;
+        mask: var(--seed-mask) center / 100% 100% no-repeat;
+      }
+    }
+  }
+
+  // Drawn from the seed in full colour (generatedBacks.js); the cream frame
+  // keeps stacked cards apart.
+  &--maze .card-back__pattern,
+  &--combed .card-back__pattern,
+  &--suits .card-back__pattern {
+    background: var(--back-image) center / 100% 100% no-repeat;
+  }
+
+  &--riso {
+    background: #fff;
+
+    .card-back__pattern {
+      background:
+        radial-gradient(#2b4fd8 1.6px, transparent 1.9px) 0 0 / 6px 6px,
+        radial-gradient(#2b4fd8 1.6px, transparent 1.9px) 3px 3px / 6px 6px,
+        #fff;
+      box-shadow: inset 0 0 0 1.5px #2b4fd8;
+    }
+  }
+
+  &--bit {
+    padding: 3px;
+    background: #fff;
+
+    .card-back__pattern {
+      border-radius: 1px;
+      background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 4px 4px;
+    }
+  }
+}

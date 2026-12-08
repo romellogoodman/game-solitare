@@ -1,0 +1,112 @@
+// One block of custom properties per theme. `theme--<id>` is set on <html>
+// by src/prefs.js; :root holds Felt, so the page is right before scripts run.
+:root {
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+  --bg: #2e7d32;
+  --text: #fff;
+  --ghost: rgba(255, 255, 255, 0.28);
+
+  --bar-bg: rgba(0, 0, 0, 0.28);
+  --bar-rule: transparent;
+  --bar-text: #fff;
+  --bar-dim: rgba(255, 255, 255, 0.78);
+  --control-hover-bg: rgba(255, 255, 255, 0.16);
+  --control-hover-text: #fff;
+
+  --card-bg: #fdf9ee;
+  --card-border: #2a2a2a;
+  --card-border-w: 1px;
+  --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  --card-shadow-lift: 0 6px 10px rgba(0, 0, 0, 0.3);
+  --ink-red: #b3261e; // 6.1:1 on the card
+  --ink-black: #1f1f1f;
+
+  --focus: #ffd54f;
+  --hint: #fff176;
+  --drop: #aeea00;
+
+  --panel-bg: #fdf9ee;
+  --panel-text: #1f1f1f;
+  --panel-border: #2a2a2a;
+  --accent: #1b5e20;
+  --accent-text: #fff;
+
+  --seed-ink: #8a1f1f;
+  --seed-paper: #f6efdc;
+}
+
+.theme--paper {
+  --font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --bg: #f1ecdf;
+  --text: #1d1d1b;
+  --ghost: rgba(29, 29, 27, 0.4);
+
+  --bar-bg: transparent;
+  --bar-rule: #1d1d1b;
+  --bar-text: #1d1d1b;
+  --bar-dim: rgba(29, 29, 27, 0.72);
+  --control-hover-bg: rgba(29, 29, 27, 0.1);
+  --control-hover-text: #1d1d1b;
+
+  --card-bg: #fffdf7;
+  --card-border: #1d1d1b;
+  --card-border-w: 1.5px;
+  --card-shadow: none;
+  --card-shadow-lift: none;
+  --ink-red: #c9361c; // 4.9:1 on the card
+  --ink-black: #1d1d1b;
+
+  --focus: #2b4fd8;
+  --hint: #2b4fd8;
+  --drop: #2b4fd8;
+
+  --panel-bg: #fffdf7;
+  --panel-text: #1d1d1b;
+  --panel-border: #1d1d1b;
+  --accent: #2b4fd8;
+  --accent-text: #fff;
+
+  --seed-ink: #2b4fd8;
+  --seed-paper: #fff;
+}
+
+.theme--onebit {
+  --font: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bg: radial-gradient(#000 0.9px, transparent 1.1px) 0 0 / 5px 5px, #e9e7e1;
+  --text: #000;
+  --ghost: #000;
+
+  --bar-bg: #000;
+  --bar-rule: #000;
+  --bar-text: #fff;
+  --bar-dim: #fff;
+  --control-hover-bg: #fff;
+  --control-hover-text: #000;
+
+  --card-bg: #fff;
+  --card-border: #000;
+  --card-border-w: 2px;
+  --card-radius: 4px;
+  --card-shadow: none;
+  --card-shadow-lift: none;
+  --ink-red: #000; // red suits are drawn hollow instead
+  --ink-black: #000;
+
+  --focus: #000;
+  --hint: #000;
+  --drop: #000;
+
+  --panel-bg: #fff;
+  --panel-text: #000;
+  --panel-border: #000;
+  --accent: #000;
+  --accent-text: #fff;
+
+  --seed-ink: #000;
+  --seed-paper: #fff;
+
+  // The bar is black, so its focus ring flips to white.
+  .toolbar {
+    --focus: #fff;
+  }
+}

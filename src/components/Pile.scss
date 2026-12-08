@@ -4,7 +4,7 @@
   position: relative;
   width: var(--card-w);
   height: var(--card-h);
-  border-radius: calc(var(--card-w) * 0.1);
+  border-radius: card-radius();
   transition: box-shadow 0.15s ease, background-color 0.15s ease;
 
   &--tableau {
@@ -15,8 +15,8 @@
   }
 
   &--droppable {
-    box-shadow: 0 0 0 3px $drop, 0 0 14px 4px rgba($drop, 0.65);
-    background: rgba($drop, 0.12);
+    box-shadow: 0 0 0 3px var(--drop), 0 0 14px 4px color-mix(in srgb, var(--drop) 65%, transparent);
+    background: color-mix(in srgb, var(--drop) 12%, transparent);
   }
 
   &--hint {
@@ -37,9 +37,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px dashed $ghost;
+    border: 2px dashed var(--ghost);
     border-radius: inherit;
-    color: $ghost;
+    color: var(--ghost);
     font-size: calc(var(--card-w) * 0.5);
     line-height: 1;
   }
@@ -47,9 +47,9 @@
 
 @keyframes pile-hint {
   from {
-    box-shadow: 0 0 0 2px $hint, 0 0 6px 2px $hint;
+    box-shadow: 0 0 0 2px var(--hint), 0 0 6px 2px var(--hint);
   }
   to {
-    box-shadow: 0 0 0 3px $hint, 0 0 16px 6px $hint;
+    box-shadow: 0 0 0 3px var(--hint), 0 0 16px 6px var(--hint);
   }
 }

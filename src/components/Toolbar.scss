@@ -1,116 +1,72 @@
 @use '../styles/tokens' as *;
 
+// One thin row: actions on the left, the deal's numbers and Options on the right.
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 8px clamp(6px, 2vw, 20px);
-  background: $panel;
-  color: $text-on-felt;
-
-  &__title {
-    margin: 0;
-    font-size: 1.1rem;
-  }
+  gap: 0 12px;
+  min-height: 36px;
+  padding: 2px clamp(4px, 1.5vw, 14px);
+  font-size: 0.875rem;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--bar-rule);
+  color: var(--bar-text);
 
   &__group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 0 2px;
 
     &--stats {
       margin-left: auto;
-      gap: 6px 14px;
+      gap: 0 10px;
     }
   }
 
   &__button {
-    padding: 6px 12px;
+    padding: 6px 8px;
     font: inherit;
-    font-size: 0.9rem;
-    color: $text-on-felt;
-    background: $felt-dark;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 6px;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
     cursor: pointer;
-    transition: background-color 0.12s ease;
 
-    &:hover:not(:disabled) {
-      background: $felt-darker;
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        color: var(--control-hover-text);
+        background: var(--control-hover-bg);
+      }
     }
 
     &:focus-visible {
       @include focus-ring;
+      outline-offset: -2px;
     }
 
     &:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
-
-    &--primary {
-      background: $card-back-b;
-    }
-
-    &--accent {
-      background: $card-bg;
-      color: $felt-dark;
-      font-weight: bold;
-    }
-
-    &--active {
-      background: $card-bg;
-      color: $felt-dark;
-      font-weight: bold;
-    }
-
-    &--small {
-      padding: 4px 8px;
-    }
   }
 
-  &__stat,
-  &__seed,
-  &__label {
-    font-size: 0.9rem;
+  // Auto-finish only appears when the game is as good as won, so it stands out.
+  &__button--accent {
+    font-weight: bold;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &__stat {
+    color: var(--bar-dim);
+    white-space: nowrap;
   }
 
   &__value {
     font-weight: bold;
     font-variant-numeric: tabular-nums;
-  }
-
-  &__seed {
-    padding: 4px 8px;
-    font: inherit;
-    font-size: 0.9rem;
-    color: inherit;
-    background: transparent;
-    border: 1px dashed rgba(255, 255, 255, 0.5);
-    border-radius: 6px;
-    cursor: text;
-
-    &:focus-visible {
-      @include focus-ring;
-    }
-  }
-
-  &__seed-form {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  &__input {
-    width: 11ch;
-    padding: 4px 6px;
-    font: inherit;
-    font-size: 0.9rem;
-
-    &[aria-invalid='true'] {
-      outline: 2px solid #ff8a80;
-    }
+    color: var(--bar-text);
   }
 }

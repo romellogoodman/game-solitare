@@ -1,3 +1,4 @@
+import CardBack from './CardBack';
 import './Stock.scss';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -26,9 +27,12 @@ const Stock = ({ stockCount, wasteCount, hinted, onDraw }) => {
       onClick={onDraw}
     >
       {empty ? (
-        <span className="stock__recycle" aria-hidden="true">↻</span>
+        <svg className="stock__recycle" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
       ) : (
-        <span className="stock__back" aria-hidden="true" />
+        <CardBack />
       )}
     </button>
   );

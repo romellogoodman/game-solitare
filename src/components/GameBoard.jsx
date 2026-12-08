@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { SUITS, SUIT_SYMBOLS, bestMoveFrom, isLegal } from '../engine/index.js';
 import { FOUNDATION_REFS, TABLEAU_REFS, foundationRefFor, getPile } from '../piles.js';
+import { usePrefs } from '../hooks/usePrefs.js';
+import { suitGlyph } from '../prefs.js';
 import Card from './Card';
 import Pile, { PileItem, PilePlaceholder } from './Pile';
 import Stock from './Stock';
@@ -13,6 +15,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const GameBoard = ({ game }) => {
   const { state, legal, hint } = game;
+  const { theme } = usePrefs();
   const [drag, setDrag] = useState(null); // { from, count, ids: Set, targets: Set }
 
   // Piles/runs that have at least one legal move: only these are tab stops.
@@ -110,7 +113,7 @@ const GameBoard = ({ game }) => {
               hintTarget={hintTarget === ref}
               onDropHere={dropOn}
             >
-              <PilePlaceholder>{SUIT_SYMBOLS[SUITS[index]]}</PilePlaceholder>
+              <PilePlaceholder>{suitGlyph(theme, SUITS[index], SUIT_SYMBOLS)}</PilePlaceholder>
               {top && (
                 <PileItem>
                   <Card

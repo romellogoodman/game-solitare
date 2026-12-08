@@ -1,4 +1,7 @@
 import { SUIT_SYMBOLS, cardColor, cardName, rankLabel } from '../engine/index.js';
+import { usePrefs } from '../hooks/usePrefs.js';
+import { suitGlyph } from '../prefs.js';
+import CardBack from './CardBack';
 import './Card.scss';
 
 const cx = (...names) => names.filter(Boolean).join(' ');
@@ -12,15 +15,17 @@ const Card = ({
   onDragStart,
   onDragEnd,
 }) => {
+  const { theme } = usePrefs();
+
   if (!card.faceUp) {
     return (
       <div className="card card--face-down" role="img" aria-label="face-down card">
-        <div className="card__back" />
+        <CardBack />
       </div>
     );
   }
 
-  const symbol = SUIT_SYMBOLS[card.suit];
+  const symbol = suitGlyph(theme, card.suit, SUIT_SYMBOLS);
   const rank = rankLabel(card.rank);
   const activatable = Boolean(onActivate);
   const draggable = Boolean(onDragStart);

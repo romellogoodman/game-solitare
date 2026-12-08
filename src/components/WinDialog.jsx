@@ -16,12 +16,12 @@ const WinDialog = ({ moves, time, onNewGame }) => {
         aria-labelledby="win-dialog-title"
         aria-describedby="win-dialog-text"
       >
-        <h2 className="win-dialog__title" id="win-dialog-title">Congratulations!</h2>
+        <h2 className="win-dialog__title" id="win-dialog-title">You won</h2>
         <p className="win-dialog__text" id="win-dialog-text">
-          You won in {moves} moves and {time}.
+          {moves} moves in {time}.
         </p>
         <button ref={button} type="button" className="win-dialog__button" onClick={onNewGame}>
-          New Game
+          New game
         </button>
       </div>
     </div>

@@ -1,0 +1,100 @@
+@use '../styles/tokens' as *;
+
+.options {
+  // Popovers sit in the top layer; pin this one under the right end of the bar.
+  position: fixed;
+  inset: auto;
+  top: 40px;
+  right: 8px;
+  margin: 0;
+  width: min(260px, calc(100vw - 16px));
+  padding: 12px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--panel-text);
+  background: var(--panel-bg);
+  border: var(--card-border-w) solid var(--panel-border);
+  border-radius: 8px;
+  box-shadow: var(--card-shadow-lift);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    & + & {
+      margin-top: 10px;
+    }
+  }
+
+  &__label {
+    font-weight: bold;
+  }
+
+  &__choices {
+    display: flex;
+    gap: 4px;
+  }
+
+  &__choice,
+  &__select {
+    padding: 4px 8px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+      outline-color: var(--accent);
+    }
+  }
+
+  &__choice--active {
+    color: var(--accent-text);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  &__choice:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &__select {
+    max-width: 170px;
+  }
+
+  &__input {
+    width: 12ch;
+    padding: 4px 6px;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+
+    &:focus-visible {
+      @include focus-ring;
+      outline-color: var(--accent);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--ink-red);
+      outline-color: var(--ink-red);
+    }
+  }
+
+  &__note {
+    margin: 6px 0 12px;
+    font-size: 0.8125rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
